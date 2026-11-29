@@ -1,0 +1,79 @@
+$ kind create cluster --config k8s/kind-config.yaml
+Creating cluster "oomkill-lab" ...
+ • Ensuring node image (kindest/node:v1.37.0) 🖼️  ...
+ ✓ Ensuring node image (kindest/node:v1.37.0) 🖼️
+ • Preparing nodes 📦   ...
+ ✓ Preparing nodes 📦 
+ • Writing configuration 📜  ...
+ ✓ Writing configuration 📜
+ • Starting control-plane 🕹️  ...
+ ✓ Starting control-plane 🕹️
+ • Installing CNI 🔌  ...
+ ✓ Installing CNI 🔌
+ • Installing StorageClass 💾  ...
+ ✓ Installing StorageClass 💾
+Set kubectl context to "kind-oomkill-lab"
+You can now use your cluster with:
+
+kubectl cluster-info --context kind-oomkill-lab
+
+Have a nice day! 👋
+$ kubectl --context kind-oomkill-lab wait --for=condition=Ready node --all --timeout=120s
+node/oomkill-lab-control-plane condition met
+$ kind load docker-image jvm-oomkill-lab:latest --name oomkill-lab
+Image: "jvm-oomkill-lab:latest" with ID "sha256:9f6378bfcb250ec52fa576c677ead00510348ac061875162fc2c23a2f487e048" not yet present on node "oomkill-lab-control-plane", loading...
+$ kubectl --context kind-oomkill-lab apply -f k8s/pod-no-leak-80.yaml
+pod/no-leak-80 created
+waiting for the first restarts...
+
+$ kubectl --context kind-oomkill-lab get pod no-leak-80
+NAME         READY   STATUS    RESTARTS      AGE
+no-leak-80   1/1     Running   2 (15s ago)   16s
+
+$ kubectl --context kind-oomkill-lab describe pod no-leak-80   (container section)
+Containers:
+  app:
+    Container ID:  containerd://bdd8c5d39101ce18e8d3559de6a84b83470ba07445f320edff60d365d40fb092
+    Image:         jvm-oomkill-lab:latest
+    Image ID:      docker.io/library/import-2026-11-28@sha256:5b484af18bf7e2bd3727263a3462a64aee60e3f65b66d5ab26fb298a543f9a5b
+    Port:          <none>
+    Host Port:     <none>
+    Command:
+      java
+      -XX:MaxRAMPercentage=80
+      -Xss256k
+      App
+      no-leak-budget
+    State:          Running
+      Started:      Sat, 28 Nov 2026 16:00:23 +0300
+    Last State:     Terminated
+      Reason:       OOMKilled
+      Exit Code:    137
+      Started:      Sat, 28 Nov 2026 16:00:10 +0300
+      Finished:     Sat, 28 Nov 2026 16:00:10 +0300
+    Ready:          True
+    Restart Count:  2
+    Limits:
+      memory:  512Mi
+    Requests:
+      memory:  512Mi
+    Environment:
+      MALLOC_ARENA_MAX:  2
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-r9bqf (ro)
+Conditions:
+--- events ---
+Events:
+  Type     Reason     Age               From               Message
+  ----     ------     ----              ----               -------
+  Normal   Scheduled  16s               default-scheduler  Successfully assigned default/no-leak-80 to oomkill-lab-control-plane
+  Warning  BackOff    14s               kubelet            Back-off restarting failed container app in pod no-leak-80_default(6e00eb65-f864-454f-8dc2-f153470e5541)
+  Normal   Pulled     2s (x3 over 16s)  kubelet            Container image "jvm-oomkill-lab:latest" already present on machine and can be accessed by the pod
+  Normal   Created    2s (x3 over 16s)  kubelet            Container created
+  Normal   Started    2s (x3 over 16s)  kubelet            Container started
+
+$ kubectl --context kind-oomkill-lab delete pod no-leak-80 --wait=false
+pod "no-leak-80" deleted
+$ kind delete cluster --name oomkill-lab
+Deleting cluster "oomkill-lab" ...
+Deleted nodes: ["oomkill-lab-control-plane"]

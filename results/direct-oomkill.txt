@@ -1,0 +1,15 @@
+$ docker run -d --name oomlab-direct -m 256m --memory-swap=256m jvm-oomkill-lab java -Xmx128m -XX:MaxDirectMemorySize=1g App direct-oomkill
+--- last 8 log lines ---
+allocated 96 MB direct | heap used 2 MB | container 206 MB / 256 MB (80%)
+allocated 112 MB direct | heap used 2 MB | container 222 MB / 256 MB (86%)
+allocated 128 MB direct | heap used 2 MB | container 238 MB / 256 MB (93%)
+allocated 144 MB direct | heap used 2 MB | container 254 MB / 256 MB (99%)
+allocated 160 MB direct | heap used 2 MB | container 255 MB / 256 MB (99%)
+allocated 176 MB direct | heap used 2 MB | container 255 MB / 256 MB (99%)
+allocated 192 MB direct | heap used 2 MB | container 255 MB / 256 MB (99%)
+allocated 208 MB direct | heap used 2 MB | container 255 MB / 256 MB (99%)
+--- result ---
+$ docker inspect -f '{{.State.ExitCode}} {{.State.OOMKilled}}' oomlab-direct
+137 true
+>>> OOMKilled: the kernel sent SIGKILL (137 = 128 + 9). No Java exception, no stack trace.
+

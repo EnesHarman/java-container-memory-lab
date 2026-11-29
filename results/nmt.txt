@@ -1,0 +1,114 @@
+$ docker run -d --name oomlab-nmt -m 512m --memory-swap=512m -e MALLOC_ARENA_MAX=2 jvm-oomkill-lab java -XX:MaxRAMPercentage=60 -Xss256k -XX:NativeMemoryTracking=summary App no-leak-budget
+steady t=0s, threads 201 | heap used 291 MB | container 427 MB / 512 MB (83%)
+steady t=5s, threads 201 | heap used 291 MB | container 428 MB / 512 MB (83%)
+steady t=10s, threads 201 | heap used 291 MB | container 428 MB / 512 MB (83%)
+
+### NMT summary
+$ docker exec oomlab-nmt jcmd 1 VM.native_memory summary
+1:
+
+Native Memory Tracking:
+
+(Omitting categories weighting less than 1KB)
+
+Total: reserved=1826332KB, committed=460656KB
+       malloc: 70016KB #12645
+       mmap:   reserved=1756316KB, committed=390640KB
+
+-                 Java Heap (reserved=315392KB, committed=315392KB)
+                            (mmap: reserved=315392KB, committed=315392KB, at peak) 
+ 
+-                     Class (reserved=1048818KB, committed=562KB)
+                            (classes #1152)
+                            (  instance classes #1018, array classes #134)
+                            (malloc=242KB #3638) (at peak) 
+                            (mmap: reserved=1048576KB, committed=320KB, at peak) 
+                            (  Metadata:   )
+                            (    reserved=65536KB, committed=1344KB)
+                            (    used=1158KB)
+                            (    waste=186KB =13.87%)
+                            (  Class space:)
+                            (    reserved=1048576KB, committed=320KB)
+                            (    used=159KB)
+                            (    waste=161KB =50.18%)
+ 
+-                    Thread (reserved=62380KB, committed=52688KB)
+                            (threads #213)
+                            (stack: reserved=61664KB, committed=51972KB, peak=51972KB)
+                            (malloc=468KB #1295) (peak=478KB #1299) 
+                            (arena=248KB #424) (peak=1970KB #146)
+ 
+-                      Code (reserved=247785KB, committed=7645KB)
+                            (malloc=97KB #1506) (at peak) 
+                            (mmap: reserved=247688KB, committed=7548KB, at peak) 
+                            (arena=0KB #0) (peak=33KB #1)
+ 
+-                        GC (reserved=1051KB, committed=1047KB)
+                            (malloc=19KB #79) (peak=36KB #86) 
+                            (mmap: reserved=1032KB, committed=1028KB, at peak) 
+ 
+-                  Compiler (reserved=168KB, committed=168KB)
+                            (malloc=4KB #34) (peak=4KB #35) 
+                            (arena=164KB #4) (peak=3238KB #13)
+ 
+-                  Internal (reserved=1568KB, committed=1568KB)
+                            (malloc=1532KB #2719) (at peak) 
+                            (mmap: reserved=36KB, committed=36KB, at peak) 
+ 
+-                     Other (reserved=65546KB, committed=65546KB)
+                            (malloc=65546KB #6) (at peak) 
+ 
+-                    Symbol (reserved=1176KB, committed=1176KB)
+                            (malloc=816KB #594) (at peak) 
+                            (arena=360KB #1) (at peak)
+ 
+-    Native Memory Tracking (reserved=237KB, committed=237KB)
+                            (malloc=40KB #597) (at peak) 
+                            (tracking overhead=198KB)
+ 
+-        Shared class space (reserved=16384KB, committed=12992KB, readonly=0KB)
+                            (mmap: reserved=16384KB, committed=12992KB, peak=13248KB) 
+ 
+-               Arena Chunk (reserved=135KB, committed=135KB)
+                            (malloc=135KB #437) (peak=3799KB #533) 
+ 
+-                    Module (reserved=39KB, committed=39KB)
+                            (malloc=39KB #1243) (at peak) 
+ 
+-                 Safepoint (reserved=8KB, committed=8KB)
+                            (mmap: reserved=8KB, committed=8KB, at peak) 
+ 
+-           Synchronization (reserved=45KB, committed=45KB)
+                            (malloc=45KB #405) (at peak) 
+ 
+-            Serviceability (reserved=17KB, committed=17KB)
+                            (malloc=17KB #9) (peak=17KB #11) 
+ 
+-                 Metaspace (reserved=65581KB, committed=1389KB)
+                            (malloc=45KB #62) (at peak) 
+                            (mmap: reserved=65536KB, committed=1344KB, at peak) 
+ 
+-      String Deduplication (reserved=1KB, committed=1KB)
+                            (malloc=1KB #8) (at peak) 
+ 
+-                   Unknown (reserved=0KB, committed=0KB)
+                            (mmap: reserved=0KB, committed=0KB, peak=20KB) 
+ 
+
+### docker stats
+$ docker stats --no-stream oomlab-nmt
+CONTAINER ID   NAME         CPU %     MEM USAGE / LIMIT   MEM %     NET I/O         BLOCK I/O         PIDS
+a558e4df0937   oomlab-nmt   0.19%     433.4MiB / 512MiB   84.64%    1.13kB / 126B   10.8MB / 65.5kB   214
+
+$ docker exec oomlab-nmt cat /sys/fs/cgroup/memory.current
+461721600 (440 MB)
+
+--- last 3 log lines ---
+steady t=0s, threads 201 | heap used 291 MB | container 427 MB / 512 MB (83%)
+steady t=5s, threads 201 | heap used 291 MB | container 428 MB / 512 MB (83%)
+steady t=10s, threads 201 | heap used 291 MB | container 428 MB / 512 MB (83%)
+--- result ---
+$ docker inspect -f '{{.State.ExitCode}} {{.State.OOMKilled}}' oomlab-nmt
+0 false
+>>> STILL RUNNING: the process fits in its memory limit
+

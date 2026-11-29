@@ -1,0 +1,58 @@
+### 5a: -XX:MaxRAMPercentage=80
+$ docker run -d --name oomlab-budget-80 -m 512m --memory-swap=512m -e MALLOC_ARENA_MAX=2 jvm-oomkill-lab java -XX:MaxRAMPercentage=80 -Xss256k App no-leak-budget
+--- last 10 log lines ---
+cache: 256 MB | heap used 257 MB | container 279 MB / 512 MB (54%)
+cache: 288 MB | heap used 289 MB | container 402 MB / 512 MB (78%)
+cache: 320 MB | heap used 321 MB | container 402 MB / 512 MB (78%)
+cache filled: 336 MB of 396 MB max heap | heap used 337 MB | container 402 MB / 512 MB (78%)
+allocated 16 MB direct | heap used 339 MB | container 418 MB / 512 MB (81%)
+allocated 32 MB direct | heap used 339 MB | container 434 MB / 512 MB (84%)
+allocated 48 MB direct | heap used 339 MB | container 450 MB / 512 MB (88%)
+allocated 64 MB direct | heap used 339 MB | container 466 MB / 512 MB (91%)
+started 50 worker threads | heap used 357 MB | container 491 MB / 512 MB (95%)
+started 100 worker threads | heap used 370 MB | container 503 MB / 512 MB (98%)
+--- result ---
+$ docker inspect -f '{{.State.ExitCode}} {{.State.OOMKilled}}' oomlab-budget-80
+137 true
+>>> OOMKilled: the kernel sent SIGKILL (137 = 128 + 9). No Java exception, no stack trace.
+
+### 5b: -XX:MaxRAMPercentage=60
+$ docker run -d --name oomlab-budget-60 -m 512m --memory-swap=512m -e MALLOC_ARENA_MAX=2 jvm-oomkill-lab java -XX:MaxRAMPercentage=60 -Xss256k App no-leak-budget
+--- still running after 20s of steady state ---
+$ docker stats --no-stream oomlab-budget-60
+NAME               MEM USAGE / LIMIT   MEM %
+oomlab-budget-60   426.8MiB / 512MiB   83.35%
+--- last 10 log lines ---
+allocated 64 MB direct | heap used 253 MB | container 374 MB / 512 MB (73%)
+started 50 worker threads | heap used 288 MB | container 386 MB / 512 MB (75%)
+started 100 worker threads | heap used 289 MB | container 399 MB / 512 MB (78%)
+started 150 worker threads | heap used 290 MB | container 413 MB / 512 MB (80%)
+started 200 worker threads | heap used 291 MB | container 426 MB / 512 MB (83%)
+steady t=0s, threads 201 | heap used 291 MB | container 426 MB / 512 MB (83%)
+steady t=5s, threads 201 | heap used 291 MB | container 426 MB / 512 MB (83%)
+steady t=10s, threads 201 | heap used 291 MB | container 426 MB / 512 MB (83%)
+steady t=15s, threads 201 | heap used 291 MB | container 426 MB / 512 MB (83%)
+steady t=20s, threads 201 | heap used 291 MB | container 426 MB / 512 MB (83%)
+--- result ---
+$ docker inspect -f '{{.State.ExitCode}} {{.State.OOMKilled}}' oomlab-budget-60
+0 false
+>>> STILL RUNNING: the process fits in its memory limit
+
+### 5c: -XX:MaxRAMPercentage=60, default glibc malloc (no MALLOC_ARENA_MAX)
+$ docker run -d --name oomlab-budget-60-arenas -m 512m --memory-swap=512m jvm-oomkill-lab java -XX:MaxRAMPercentage=60 -Xss256k App no-leak-budget
+--- last 10 log lines ---
+cache: 128 MB | heap used 130 MB | container 212 MB / 512 MB (41%)
+cache: 160 MB | heap used 162 MB | container 212 MB / 512 MB (41%)
+cache: 192 MB | heap used 193 MB | container 267 MB / 512 MB (52%)
+cache: 224 MB | heap used 225 MB | container 268 MB / 512 MB (52%)
+cache filled: 252 MB of 297 MB max heap | heap used 253 MB | container 329 MB / 512 MB (64%)
+allocated 16 MB direct | heap used 253 MB | container 345 MB / 512 MB (67%)
+allocated 32 MB direct | heap used 253 MB | container 361 MB / 512 MB (70%)
+allocated 48 MB direct | heap used 253 MB | container 378 MB / 512 MB (73%)
+allocated 64 MB direct | heap used 253 MB | container 394 MB / 512 MB (76%)
+started 50 worker threads | heap used 288 MB | container 505 MB / 512 MB (98%)
+--- result ---
+$ docker inspect -f '{{.State.ExitCode}} {{.State.OOMKilled}}' oomlab-budget-60-arenas
+137 true
+>>> OOMKilled: the kernel sent SIGKILL (137 = 128 + 9). No Java exception, no stack trace.
+

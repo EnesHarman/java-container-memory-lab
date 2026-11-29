@@ -1,0 +1,15 @@
+$ docker run -d --name oomlab-threads -m 256m --memory-swap=256m -e MALLOC_ARENA_MAX=2 jvm-oomkill-lab java -Xmx64m -Xss1m App threads-oomkill
+--- last 8 log lines ---
+started 25 threads (stacks filled) | heap used 1 MB | container 75 MB / 256 MB (29%)
+started 50 threads (stacks filled) | heap used 2 MB | container 101 MB / 256 MB (39%)
+started 75 threads (stacks filled) | heap used 3 MB | container 126 MB / 256 MB (49%)
+started 100 threads (stacks filled) | heap used 2 MB | container 152 MB / 256 MB (59%)
+started 125 threads (stacks filled) | heap used 2 MB | container 176 MB / 256 MB (69%)
+started 150 threads (stacks filled) | heap used 1 MB | container 201 MB / 256 MB (78%)
+started 175 threads (stacks filled) | heap used 2 MB | container 226 MB / 256 MB (88%)
+started 200 threads (stacks filled) | heap used 2 MB | container 251 MB / 256 MB (98%)
+--- result ---
+$ docker inspect -f '{{.State.ExitCode}} {{.State.OOMKilled}}' oomlab-threads
+137 true
+>>> OOMKilled: the kernel sent SIGKILL (137 = 128 + 9). No Java exception, no stack trace.
+

@@ -1,0 +1,124 @@
+### docker run -m 256m
+$ docker run -d --name oomlab-flags -m 256m --memory-swap=256m jvm-oomkill-lab java App flags
+--- last 12 log lines ---
+=== scenario: flags ===
+max heap (Runtime.maxMemory): 121 MB
+available processors:        10
+garbage collectors:          [Copy, MarkSweepCompact]
+cgroup memory.max:           268435456 bytes (256 MB)
+MALLOC_ARENA_MAX:            (not set: glibc default, up to 8 x host CPUs)
+
+--- result ---
+$ docker inspect -f '{{.State.ExitCode}} {{.State.OOMKilled}}' oomlab-flags
+0 false
+>>> exited normally
+
+### docker run -m 512m
+$ docker run -d --name oomlab-flags -m 512m --memory-swap=512m jvm-oomkill-lab java App flags
+--- last 12 log lines ---
+=== scenario: flags ===
+max heap (Runtime.maxMemory): 123 MB
+available processors:        10
+garbage collectors:          [Copy, MarkSweepCompact]
+cgroup memory.max:           536870912 bytes (512 MB)
+MALLOC_ARENA_MAX:            (not set: glibc default, up to 8 x host CPUs)
+
+--- result ---
+$ docker inspect -f '{{.State.ExitCode}} {{.State.OOMKilled}}' oomlab-flags
+0 false
+>>> exited normally
+
+### docker run -m 1g
+$ docker run -d --name oomlab-flags -m 1g --memory-swap=1g jvm-oomkill-lab java App flags
+--- last 12 log lines ---
+=== scenario: flags ===
+max heap (Runtime.maxMemory): 247 MB
+available processors:        10
+garbage collectors:          [Copy, MarkSweepCompact]
+cgroup memory.max:           1073741824 bytes (1024 MB)
+MALLOC_ARENA_MAX:            (not set: glibc default, up to 8 x host CPUs)
+
+--- result ---
+$ docker inspect -f '{{.State.ExitCode}} {{.State.OOMKilled}}' oomlab-flags
+0 false
+>>> exited normally
+
+### docker run -m 2g --cpus=2
+$ docker run -d --name oomlab-flags -m 2g --cpus=2 --memory-swap=2g jvm-oomkill-lab java App flags
+--- last 12 log lines ---
+=== scenario: flags ===
+max heap (Runtime.maxMemory): 512 MB
+available processors:        2
+garbage collectors:          [G1 Young Generation, G1 Concurrent GC, G1 Old Generation]
+cgroup memory.max:           2147483648 bytes (2048 MB)
+MALLOC_ARENA_MAX:            (not set: glibc default, up to 8 x host CPUs)
+
+--- result ---
+$ docker inspect -f '{{.State.ExitCode}} {{.State.OOMKilled}}' oomlab-flags
+0 false
+>>> exited normally
+
+### PrintFlagsFinal in a 256m container
+$ docker run -d --name oomlab-flags -m 256m --memory-swap=256m jvm-oomkill-lab sh -c 'java -XX:+PrintFlagsFinal -version 2>/dev/null | grep -E "MaxHeapSize|MaxRAMPercentage|MinRAMPercentage|UseContainerSupport"'
+--- last 12 log lines ---
+   size_t MaxHeapSize                              = 132120576                                 {product} {ergonomic}
+   double MaxRAMPercentage                         = 25.000000                                 {product} {default}
+   double MinRAMPercentage                         = 50.000000                                 {product} {default}
+   size_t SoftMaxHeapSize                          = 132120576                              {manageable} {ergonomic}
+     bool UseContainerSupport                      = true                                      {product} {default}
+--- result ---
+$ docker inspect -f '{{.State.ExitCode}} {{.State.OOMKilled}}' oomlab-flags
+0 false
+>>> exited normally
+
+### PrintFlagsFinal in a 512m container
+$ docker run -d --name oomlab-flags -m 512m --memory-swap=512m jvm-oomkill-lab sh -c 'java -XX:+PrintFlagsFinal -version 2>/dev/null | grep -E "MaxHeapSize|MaxRAMPercentage|MinRAMPercentage|UseContainerSupport"'
+--- last 12 log lines ---
+   size_t MaxHeapSize                              = 134217728                                 {product} {ergonomic}
+   double MaxRAMPercentage                         = 25.000000                                 {product} {default}
+   double MinRAMPercentage                         = 50.000000                                 {product} {default}
+   size_t SoftMaxHeapSize                          = 134217728                              {manageable} {ergonomic}
+     bool UseContainerSupport                      = true                                      {product} {default}
+--- result ---
+$ docker inspect -f '{{.State.ExitCode}} {{.State.OOMKilled}}' oomlab-flags
+0 false
+>>> exited normally
+
+### What the JVM detected: -Xlog:os+container=trace (512m, --cpus=2)
+$ docker run -d --name oomlab-flags -m 512m --memory-swap=512m --cpus=2 jvm-oomkill-lab java -Xlog:os+container=trace App flags
+--- last 30 log lines ---
+[0.000s][debug][os,container] Detected optional cpuset controller entry in /sys/fs/cgroup/cgroup.controllers
+[0.000s][debug][os,container] Detected optional pids controller entry in /sys/fs/cgroup/cgroup.controllers
+[0.000s][debug][os,container] Detected cgroups v2 unified hierarchy
+[0.000s][debug][os,container] OSContainer::init: is_containerized() = true because all controllers are mounted read-only (container case)
+[0.000s][trace][os,container] Path to /cpu.max is /sys/fs/cgroup/cpu.max
+[0.000s][trace][os,container] CPU Quota is: 200000
+[0.000s][trace][os,container] Path to /cpu.max is /sys/fs/cgroup/cpu.max
+[0.000s][trace][os,container] CPU Period is: 100000
+[0.000s][trace][os,container] CPU Quota count based on quota/period: 2
+[0.000s][trace][os,container] OSContainer::active_processor_count: 2
+[0.000s][trace][os,container] total physical memory: 8383180800
+[0.000s][trace][os,container] Path to /memory.max is /sys/fs/cgroup/memory.max
+[0.000s][trace][os,container] Memory Limit is: 536870912
+[0.000s][trace][os,container] Memory Limit is: 536870912
+[0.000s][trace][os,container] CgroupSubsystem::active_processor_count (cached): 2
+[0.001s][trace][os,container] CgroupSubsystem::active_processor_count (cached): 2
+[0.006s][trace][os,container] CgroupSubsystem::active_processor_count (cached): 2
+=== scenario: flags ===
+max heap (Runtime.maxMemory): 123 MB
+[0.032s][trace][os,container] Path to /cpu.max is /sys/fs/cgroup/cpu.max
+[0.032s][trace][os,container] CPU Quota is: 200000
+[0.032s][trace][os,container] Path to /cpu.max is /sys/fs/cgroup/cpu.max
+[0.032s][trace][os,container] CPU Period is: 100000
+[0.032s][trace][os,container] CPU Quota count based on quota/period: 2
+[0.032s][trace][os,container] OSContainer::active_processor_count: 2
+available processors:        2
+garbage collectors:          [Copy, MarkSweepCompact]
+cgroup memory.max:           536870912 bytes (512 MB)
+MALLOC_ARENA_MAX:            (not set: glibc default, up to 8 x host CPUs)
+
+--- result ---
+$ docker inspect -f '{{.State.ExitCode}} {{.State.OOMKilled}}' oomlab-flags
+0 false
+>>> exited normally
+

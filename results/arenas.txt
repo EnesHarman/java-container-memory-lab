@@ -1,0 +1,28 @@
+### 8a: default glibc malloc (up to 8 arenas per host CPU)
+$ docker run -d --name oomlab-arenas-default -m 1g --memory-swap=1g jvm-oomkill-lab java -Xmx64m -Xss256k -XX:NativeMemoryTracking=summary App workers 100
+--- JVM view vs kernel view ---
+NMT (what the JVM accounts for): Total: reserved=1483730KB, committed=68554KB
+memory.current (what the kernel charges): 206 MB
+--- last 3 log lines ---
+steady t=0s, threads 101 | heap used 3 MB | container 203 MB / 1024 MB (19%)
+steady t=5s, threads 101 | heap used 4 MB | container 203 MB / 1024 MB (19%)
+steady t=10s, threads 101 | heap used 4 MB | container 203 MB / 1024 MB (19%)
+--- result ---
+$ docker inspect -f '{{.State.ExitCode}} {{.State.OOMKilled}}' oomlab-arenas-default
+0 false
+>>> STILL RUNNING: the process fits in its memory limit
+
+### 8b: MALLOC_ARENA_MAX=2
+$ docker run -d --name oomlab-arenas-2 -m 1g --memory-swap=1g -e MALLOC_ARENA_MAX=2 jvm-oomkill-lab java -Xmx64m -Xss256k -XX:NativeMemoryTracking=summary App workers 100
+--- JVM view vs kernel view ---
+NMT (what the JVM accounts for): Total: reserved=1483733KB, committed=68557KB
+memory.current (what the kernel charges): 89 MB
+--- last 3 log lines ---
+steady t=0s, threads 101 | heap used 3 MB | container 51 MB / 1024 MB (4%)
+steady t=5s, threads 101 | heap used 4 MB | container 51 MB / 1024 MB (5%)
+steady t=10s, threads 101 | heap used 4 MB | container 51 MB / 1024 MB (5%)
+--- result ---
+$ docker inspect -f '{{.State.ExitCode}} {{.State.OOMKilled}}' oomlab-arenas-2
+0 false
+>>> STILL RUNNING: the process fits in its memory limit
+

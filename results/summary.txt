@@ -1,0 +1,11 @@
+oomlab-heap-oom            exit=1    OOMKilled=false  exited
+oomlab-direct              exit=137  OOMKilled=true   exited
+oomlab-threads             exit=137  OOMKilled=true   exited
+oomlab-budget-80           exit=137  OOMKilled=true   exited
+oomlab-budget-60           exit=0    OOMKilled=false  running
+oomlab-budget-60-arenas    exit=137  OOMKilled=true   exited
+oomlab-nmt                 exit=0    OOMKilled=false  running
+oomlab-arenas-default      exit=0    OOMKilled=false  running
+oomlab-arenas-2            exit=0    OOMKilled=false  running
+oomlab-direct              exit=     OOMKilled=       
+oomlab-direct              exit=137  OOMKilled=true   exited

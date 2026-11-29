@@ -1,0 +1,19 @@
+# Scenario 5a in Kubernetes: no leak, but MaxRAMPercentage=80 leaves no room for non-heap memory.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: no-leak-80
+spec:
+  containers:
+    - name: app
+      image: jvm-oomkill-lab:latest
+      imagePullPolicy: Never          # loaded with "kind load docker-image"
+      command: ["java", "-XX:MaxRAMPercentage=80", "-Xss256k", "App", "no-leak-budget"]
+      env:
+        - name: MALLOC_ARENA_MAX      # same as scenario 5a: only the heap setting matters
+          value: "2"
+      resources:
+        requests:
+          memory: 512Mi
+        limits:
+          memory: 512Mi               # Kubernetes never uses swap for this by default

@@ -1,0 +1,19 @@
+$ docker run -d --name oomlab-heap-oom -m 512m --memory-swap=512m jvm-oomkill-lab java -Xmx128m App heap-oom
+--- last 12 log lines ---
+allocated 48 MB on heap | heap used 49 MB | container 90 MB / 512 MB (17%)
+allocated 56 MB on heap | heap used 57 MB | container 106 MB / 512 MB (20%)
+allocated 64 MB on heap | heap used 65 MB | container 106 MB / 512 MB (20%)
+allocated 72 MB on heap | heap used 73 MB | container 122 MB / 512 MB (23%)
+allocated 80 MB on heap | heap used 82 MB | container 122 MB / 512 MB (23%)
+allocated 88 MB on heap | heap used 90 MB | container 130 MB / 512 MB (25%)
+allocated 96 MB on heap | heap used 98 MB | container 138 MB / 512 MB (27%)
+allocated 104 MB on heap | heap used 105 MB | container 154 MB / 512 MB (30%)
+allocated 112 MB on heap | heap used 114 MB | container 154 MB / 512 MB (30%)
+Exception in thread "main" java.lang.OutOfMemoryError: Java heap space
+	at App.heapOom(App.java:70)
+	at App.main(App.java:29)
+--- result ---
+$ docker inspect -f '{{.State.ExitCode}} {{.State.OOMKilled}}' oomlab-heap-oom
+1 false
+>>> the JVM exited by itself (exit 1): look for an OutOfMemoryError in the logs above
+
